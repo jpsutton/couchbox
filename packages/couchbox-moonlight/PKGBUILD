@@ -1,0 +1,28 @@
+# Maintainer: Jared Sutton <jpsutton@protonmail.com>
+#
+# Moonlight launcher for the couchbox home screen. Bigscreen's inputhandler
+# translates gamepad buttons into UI keys, and its auto-suppression is tied
+# to the controller device being open (not to it being used), so Moonlight
+# either kills the shell's gamepad handling while it idles, or -- with
+# AutoSuppressInput off -- leaks ghost key presses into the stream. This
+# package's wrapper toggles the suppression deterministically around the
+# Moonlight process, and ships the tile that launches it.
+
+pkgname=couchbox-moonlight
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Moonlight tile that keeps Bigscreen's gamepad handling in sync with the stream"
+arch=(any)
+license=(MIT)
+depends=(moonlight-qt dbus)
+source=(
+  couchbox-moonlight
+  org.couchbox.moonlight.desktop
+)
+sha256sums=(SKIP SKIP)
+
+package() {
+  install -Dm755 couchbox-moonlight "$pkgdir/usr/bin/couchbox-moonlight"
+  install -Dm644 org.couchbox.moonlight.desktop \
+    "$pkgdir/usr/share/applications/org.couchbox.moonlight.desktop"
+}
