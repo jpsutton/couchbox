@@ -592,6 +592,44 @@ server refused it; typed into a visible field it came out all lowercase
   could also offer a paste key fed by KDE Connect's clipboard sharing,
   which carries the text exactly.
 
+## 26. Bigscreen inputhandler: controller takeover is sticky
+
+Plasma Bigscreen's gamepad handling (`plasma-bigscreen-inputhandler`)
+translates gamepad buttons into UI keys. It stops doing that ("suppresses
+input") when it detects another process has the controller device open
+(auto mode), and the home overlay's Controller switch sets it manually. Two
+problems seen on the NUC with a DualShock 4 (2026-12-09/10):
+
+1. Auto suppression is per-process, not per-use: Moonlight idling in the
+   background (main window open, SDL holding the controller device) keeps
+   Bigscreen gamepad handling suppressed indefinitely, and the controller
+   looks dead in the shell while "only the home button works" (the Guide
+   button bypasses suppression and is the Home action).
+2. Manual suppression, once set, is only cleared by the same switch; if it
+   ends up set while the state is confusing (e.g. toggled from the overlay
+   while an app owns the controller), it stays set across controller
+   reconnects and app restarts, so even quitting the app never recovers.
+
+- **Where:** plasma-bigscreen `inputhandler/` — `sdlcontroller.cpp`
+  (`applySuppressionState`: effective = manual || (auto &&
+  device-watcher sees other processes); suppressed drops every key except
+  `KEY_LEFTMETA`), `devicewatcher.cpp` (inotify IN_OPEN detection — open
+  counts, actual reading does not), and the home overlay
+  `homeoverlay/MainColumn.qml` (the only writer of the manual flag).
+  Read from master (checked 2026-12-10).
+- **Fix upstream:** scope auto suppression to a window that is actually
+  using the controller (e.g. fullscreen), not any open fd; make manual
+  suppression reset when the last controller is removed or the owning app
+  exits; surface the suppressed state better than an OSD ("Application
+  taking over controller input") that nobody sees hours later.
+- **couchbox workaround:** set `[General] AutoSuppressInput=false` in
+  `~htpc/.config/plasma-bigscreen-inputhandlerrc` (also reachable live via
+  the `autoSuppressInput` D-Bus property), and clear a stuck state with
+  `inputSuppressed=false` on
+  `org.kde.plasma.bigscreen.inputhandler` `/InputHandler`. Tradeoff: while
+  a stream or game is running, the pad is also translated to keys for the
+  focused window. Done on the NUC 2026-12-10.
+
 ## Plezy pull requests
 
 Three separate PRs against https://github.com/edde746/plezy, one per patch,

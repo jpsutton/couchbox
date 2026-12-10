@@ -1,0 +1,46 @@
+#!/bin/sh
+# Launch Moonlight with Bigscreen's gamepad handling out of the way.
+#
+# Bigscreen's inputhandler translates gamepad buttons into UI keys, and by
+# default (AutoSuppressInput) it stops doing that whenever any process has
+# the controller device open -- so Moonlight idling in the background leaves
+# the controller dead in the shell, with only the home button working. With
+# AutoSuppressInput turned off (the couchbox setting), nothing stops that
+# translation during a stream, where it leaks into the game as ghost arrow
+# and Enter key presses and doubles the right-stick-as-mouse.
+#
+# This wrapper is deterministic instead: gamepad translation is suppressed
+# for exactly as long as Moonlight runs, and cleared when it exits. The
+# Guide (home) button is never suppressed: inputhandler turns it into the
+# Home action itself.
+#
+# The tiles run this as the session user, so the session bus is in the
+# environment. Fall back to the standard socket for runs from SSH.
+#
+# If inputhandler is not running (or the property is gone in a future
+# version), the calls fail silently and Moonlight still launches.
+
+set_suppressed() {
+  dbus-send --session --print-reply=literal \
+    --dest=org.kde.plasma.bigscreen.inputhandler /InputHandler \
+    org.freedesktop.DBus.Properties.Set \
+    string:org.kde.plasma.bigscreen.inputhandler \
+    string:inputSuppressed "variant:boolean:$1" \
+    >/dev/null 2>&1
+}
+
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] && [ -S "/run/user/$(id -u)/bus" ]; then
+  DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
+  export DBUS_SESSION_BUS_ADDRESS
+fi
+
+# Restore UI gamepad handling even on signals, not just a clean exit. Not
+# exec: the shell must stay alive to clear the flag afterwards.
+trap 'set_suppressed false' EXIT INT TERM HUP
+
+set_suppressed true
+moonlight "$@"
+status=$?
+set_suppressed false
+trap - EXIT
+exit $status
