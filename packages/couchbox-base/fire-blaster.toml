@@ -56,6 +56,11 @@ KEY_POWER2 = "KEY_F24"
 # Stop is KEY_STOP, which XKB calls Cancel; KEY_STOPCD is XF86AudioStop, the
 # media Stop key the apps act on (Plezy leaves the player, Kodi stops).
 KEY_STOP = "KEY_STOPCD"
+# Skip and Replay are KEY_NEXT and KEY_PREVIOUS, which XKB leaves without a
+# keysym, so the apps get nothing; KEY_NEXTSONG and KEY_PREVIOUSSONG are
+# XF86AudioNext and XF86AudioPrev (next and previous track).
+KEY_NEXT = "KEY_NEXTSONG"
+KEY_PREVIOUS = "KEY_PREVIOUSSONG"
 
 [setup]
 # Back + OK, with OK already remapped to KEY_ENTER.
